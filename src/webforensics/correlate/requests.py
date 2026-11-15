@@ -16,6 +16,11 @@ _LOGIN_SEGMENT = re.compile(
     r"(?:\.[a-z0-9]+)?$",
     re.IGNORECASE,
 )
+# Admin areas whose front page takes the login form: phpMyFAQ and OpenCart post to
+# `/admin/index.php`, Joomla to `/administrator/index.php` (D106). WordPress is not
+# here: it logs in at wp-login.php.
+_ADMIN_SEGMENT = re.compile(r"^(?:admin(?:istrator)?|backend|manager?|panel)$", re.IGNORECASE)
+_INDEX_SEGMENT = re.compile(r"^(?:index(?:\.[a-z0-9]+)?)?$", re.IGNORECASE)
 _UPLOAD_HINT = re.compile(r"upload|import|attach|media|plugin|theme|file", re.IGNORECASE)
 _WRITE_METHODS = {"POST", "PUT", "PATCH"}
 
@@ -38,10 +43,20 @@ def is_login_endpoint(path: str | None) -> bool:
     return bool(_LOGIN_SEGMENT.match(last))
 
 
+def is_admin_index_post(event: LogEvent) -> bool:
+    """A POST with no query to the front page of an admin area, e.g. `/admin/index.php`.
+    Other forms of such apps post with a query (`?action=...`), so they are not this."""
+    if event.method != "POST" or event.query:
+        return False
+    parts = (event.path or "").split("/")
+    return (len(parts) >= 3 and bool(_ADMIN_SEGMENT.match(parts[-2]))
+            and bool(_INDEX_SEGMENT.match(parts[-1])))
+
+
 def is_login_attempt(event: LogEvent) -> bool:
     """A login endpoint that received credentials (not just the form being viewed)."""
     has_input = event.method in _WRITE_METHODS or bool(event.query)
-    return is_login_endpoint(event.path) and has_input
+    return (is_login_endpoint(event.path) and has_input) or is_admin_index_post(event)
 
 
 def is_failed_login(event: LogEvent) -> bool:

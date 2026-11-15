@@ -27,3 +27,18 @@
 - **Known before the run (dev, from the diagnosis runs):** s07's root cause will not be "correct". The tool names the brute-forced login and lists the plugin upload as the alternative (D94), while the ground truth names the upload. s03 is expected to stay missed.
 - **Reporting:** run 3 is reported whatever it shows, held-out included. It is the first held-out number after tuning on dev; the held-out scenarios were scored twice before, but their failures were never read.
 - Recorded at: 2026-11-03T06:46:52Z
+
+## Run 4 (written before run 4)
+
+- **Benchmark:** unchanged since run 2 (`benchmark/v2` as of `aca8168`).
+- **Tool:** main `d2c0652` plus the D106 change in the working tree on branch `m10-no-file-sessions`: sha256 of `git diff main -- src` is `682343bfa5ca9c45266abd73a0c14ddeea0c636082de3e37184645fb6328f374`. The commit that records it will carry the same `src` content.
+- **Everything since run 3 is in this run,** not only D106: D95 to D105 changed the tool after run 3 (lessons from the BTLO case, damaged evidence, judol and panel rules, accusation labels, web-shell families, type fixes). None of them was built from a v2 held-out scenario. A held-out change in this run cannot be pinned on D106 alone.
+- **What D106 was built from:** dev scenario s03 only (an attack tool run from a logged-in session, no file written), then two conditions added after its first version accused a scanner on Organization Y's real logs. The held-out failures of runs 1 to 3 (s06, s09) were not examined; only their one-line summaries in `run3.txt` were seen ("S06: missed steps: lfi_file_read; root cause: missed", "S09: root cause: alternative").
+- **Scorer:** sha256 is unchanged, `68fe037286bd3666c816d15cf5ece2ff322298019f44223135189765d767561d`.
+- **Webroots:** the same round-7 restores and junctions as runs 2 and 3.
+- **Known before the run (dev, measured):** 6/8 fully correct as in run 3; step recall 1.00 (run 3: 0.91) because s03's three steps are now in the timeline; s03's root cause stays "missed" on purpose, since an access log cannot show that a POST-body injection worked; s07 stays "alternative"; no false accusation.
+- **Expectation for held-out, stated before looking:** no change is expected. D106 needs a POSTed login followed by three flagged requests answered 2xx; nothing known about s06 says it has that.
+- **Regression outside v2, done before the run:** 25 of 25 outside runs (three DFIR cases, Organization X, 21 Organization Y sites) give the same result as main.
+- **Reporting:** run 4 is reported whatever it shows, held-out included. This is the second time the held-out scenarios are scored after tuning on dev (run 3 was the first); their reports stay unread.
+- Recorded at: 2026-11-15T11:23:27Z
+- **After run 4:** one viewer text was added (`chain.lead_attacked` in `report/messages_id.py`, used by `report/viewer_assets/viewer.js`), which changes the `src` hash to `dd8b30ae822f73f050e462fac13c8c036ad8d565bd2f826585edc4a22489a5ee`. Nothing under `correlate/`, `detect/` or `parsers/` changed after the run.

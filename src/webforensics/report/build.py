@@ -8,6 +8,7 @@ from collections import Counter, defaultdict
 from urllib.parse import unquote
 
 from webforensics.correlate.actors import parse_networks, resolve_actor
+from webforensics.correlate.authattack import AUTH_ATTACK_RULE
 from webforensics.correlate.engine import BYPASS_RULE
 from webforensics.correlate.panel import PANEL_RULE
 from webforensics.detect.file_rules import (
@@ -115,6 +116,15 @@ def unlinked_bypass_paths(result: CorrelationResult) -> list[str]:
     """Login endpoints where an SQLi bypass looks successful outside the incident (D71)."""
     return sorted({f.reasons[0].params["path"] for f in result.findings
                    if f.rule_id == BYPASS_RULE})
+
+
+def attack_sessions(result: CorrelationResult) -> tuple[int, int, list[str]]:
+    """(attack requests, addresses, attacked paths) of attacks sent from a logged-in
+    session that wrote no file (D106)."""
+    leads = [f for f in result.findings if f.rule_id == AUTH_ATTACK_RULE]
+    count = sum(int(f.reasons[0].params["count"]) for f in leads)
+    paths = sorted({p for f in leads for p in f.reasons[0].params["paths"].split(", ")})
+    return count, len(leads), paths
 
 
 def panel_leads(result: CorrelationResult) -> tuple[int, int, list[str]]:
@@ -264,6 +274,10 @@ def build_summary(result: CorrelationResult, background_count: int, review: int,
         lines.append(_r("summary.judol", count=len(spam)))
     if cloak:
         lines.append(_r("summary.cloaking", count=len(cloak)))
+    attacks, attackers, attacked = attack_sessions(result)
+    if attacks:
+        lines.append(_r("summary.attack_behind_login", count=attacks, clients=attackers,
+                        paths=", ".join(attacked)))
     sites, clients, panel_paths = panel_leads(result)
     if sites:
         lines.append(_r("summary.panel_new_address", count=sites, clients=clients,
@@ -343,6 +357,9 @@ def build_recommendations(result: CorrelationResult, review: int,
     bypassed = unlinked_bypass_paths(result)
     if bypassed:
         recs.append(_r("rec.recovery.revoke_sessions", paths=", ".join(bypassed)))
+    attacks, _, attacked = attack_sessions(result)
+    if attacks:
+        recs.append(_r("rec.recovery.attack_session", paths=", ".join(attacked)))
     sites, _, panel_paths = panel_leads(result)
     if sites:
         recs.append(_r("rec.recovery.verify_panel_sites", paths=", ".join(panel_paths)))

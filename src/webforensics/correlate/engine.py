@@ -24,6 +24,12 @@ from webforensics.correlate.actors import (
     resolve_actor,
 )
 from webforensics.correlate.anchor import Anchor, choose_anchor, timestomp_signal
+from webforensics.correlate.authattack import (
+    PATHS_SHOWN,
+    AttackSession,
+    find_attack_sessions,
+    session_finding,
+)
 from webforensics.correlate.baseline import apply_baseline
 from webforensics.correlate.confidence import cap, lower, rank
 from webforensics.correlate.config import CorrelationConfig
@@ -918,6 +924,40 @@ def _log_only_drafts(shell: LogOnlyFile, index: _Index,
     return drafts, root
 
 
+def _attack_session_drafts(session: AttackSession, index: _Index,
+                           finding: Finding) -> list[_Draft]:
+    """A session that attacked without writing a file (D106): its login, the attack
+    requests as one event, and its other requests behind that login."""
+    login, first, last = session.login, session.attacks[0], session.attacks[-1]
+    drafts = []
+    if _guessed(index, login):
+        drafts.append(_log_draft(index, "attack_session_request", login, Confidence.HIGH, None))
+    else:
+        seen = _log_draft(index, "login_valid_credentials", login, Confidence.MEDIUM, "T1078")
+        seen.reasons += [as_reason(index.logins[login.evidence_id][1]),
+                         Reason(key="login.no_failed_attempts")]
+        drafts.append(seen)
+    statuses = Counter(e.status for e in session.attacks)
+    drafts.append(_Draft(
+        kind="attack_behind_login", subject=first.evidence_id, ts=first.ts,
+        basis=TimestampBasis.LOG,
+        params={"method": first.method or "", "path": first.path or "",
+                "status": str(first.status),
+                "count": str(len(session.attacks)), "last_at": last.ts.isoformat(),
+                "paths": ", ".join(session.paths[:PATHS_SHOWN]),
+                "statuses": ", ".join(f"{code} x{n}" for code, n in sorted(statuses.items()))},
+        citations=[first.citation(), last.citation()], confidence=Confidence.MEDIUM,
+        order=(first.log_file, first.line_no, 0), window=(login.ts, last.ts),
+        technique="T1190", actor=session.actor,
+        reasons=[Reason(key="session.attacks_after_login"),
+                 Reason(key="confidence.attack_outcome_not_visible")],
+        finding_ids=[finding.finding_id],
+    ))
+    drafts += [_log_draft(index, "attack_session_request", e, Confidence.HIGH, None)
+               for e in session.pages]
+    return drafts
+
+
 # --- Step 8: assemble ---------------------------------------------------------------
 
 
@@ -1293,6 +1333,16 @@ def _correlate(logs: LogCollection, files: FileCollection, *,
     roots = sorted([*(c.root for c in chains if c.root), *shell_roots],
                    key=lambda d: (d.ts, d.order))
     actors = _implicated_actors(chains, roots) | {s.actor for s in shells}
+    # Attacks from a logged-in session that wrote no file (D106). The attack requests
+    # are one event, so the context step must not list each of them again.
+    session_drafts: list[_Draft] = []
+    session_taken: set[str] = set()
+    for attack in find_attack_sessions(index, skip=actors):
+        lead = session_finding(attack, index)
+        findings.append(lead)
+        session_drafts += _attack_session_drafts(attack, index, lead)
+        session_taken.update(e.evidence_id for e in attack.attacks)
+        actors.add(attack.actor)
 
     drafts: dict[str, _Draft] = {}
     for chain in chains:
@@ -1301,9 +1351,10 @@ def _correlate(logs: LogCollection, files: FileCollection, *,
                       *chain.invocations, *session):
             if draft is not None:
                 drafts.setdefault(draft.event_id, draft)
-    for draft in [*extra, *shell_drafts]:
+    for draft in [*extra, *shell_drafts, *session_drafts]:
         drafts.setdefault(draft.event_id, draft)
     taken = {d.subject for d in drafts.values() if d.basis is TimestampBasis.LOG}
+    taken |= session_taken
     for draft in _context(index, actors, taken, roots):
         drafts.setdefault(draft.event_id, draft)
     # Plain session requests fill in last: a request that is already a first sighting,

@@ -51,6 +51,7 @@ This is a poor result, and it stays in the README as recorded.
 
 - **Held-out is the number to read:** 1/4 → 2/4. s02 is now correct and s09's root cause is an alternative instead of wrong; s06 is still missed. Those reports were not read.
 - **The dev gain is post-hoc.** s03 (SQL injection in a POST body that writes no file) stays out of reach of a file-first tool. In s07 the tool names the brute-forced login as the way in and the upload as the alternative, while the ground truth names the upload (D94).
+- **Run 4, after D106** ([run4-analysis.md](../benchmark/v2/results/run4-analysis.md)): dev 6/8 with step recall 1.00, held-out 2/4 with step recall 0.83, no false accusation. Held-out did not move, as written down before the run. On dev, s03's attacker (a login, then sqlmap against an editor form) now has a timeline; its root cause stays "missed" because an access log cannot show that an injection in a POST body worked.
 - **What the fixes added:** the query string of an upload; a clean login treated as valid-account abuse, not the way in; the attacker's session before the write; `.php..` and `.htaccess` handlers; an image answered like a script; command injection followed by a write on the same endpoint; non-code files written by the attacker; scripts driven through POST bodies and gone from the webroot; no review noise from files identical to the baseline. Details: [run3-analysis.md](../benchmark/v2/results/run3-analysis.md).
 
 ## Outside cases, scored against answer keys written first

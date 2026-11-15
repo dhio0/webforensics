@@ -71,7 +71,7 @@ Each outside case was untouched, with its answer key written before the first ru
 |---|---|---|
 | Lab, 5 scenarios, files and Wazuh | D failed (an admin's upload blamed) | 5/5 through both paths |
 | Benchmark v2, 4 held-out scenarios | 1/4 fully correct | 2/4, fixes made from the dev scenarios only |
-| Benchmark v2, 8 dev scenarios | 2/8 | 6/8 |
+| Benchmark v2, 8 dev scenarios | 2/8 | 6/8; every expected step found (run 4) |
 | Ali Hadi web server (Windows, XAMPP) | 10 false files | 0 false files, 4 deleted shells found, the SQLi line found; root cause only lenient |
 | Ali Hadi Linux server (Drupalgeddon2) | exploit missed, wrong root cause, 3 false accusations | correct, nothing false |
 | BND 2016 (log cut by the attacker) | compromise missed | defacement and the log gap found; no root cause claimed |
@@ -84,7 +84,7 @@ Damaged evidence was tested too: 10,000 seeded copies of real logs and manifests
 
 ## Limits
 
-- **It needs a file or a log-only script to start from.** Attacks that write nothing, such as reading files through a path traversal or stealing data through SQL injection, are listed as attack activity but not reconstructed.
+- **It needs a file or a log-only script to start from.** Attacks that write nothing, such as reading files through a path traversal or stealing data through SQL injection, are listed as attack activity but not reconstructed. One exception: an attack tool or repeated attack requests sent from a logged-in session are reported with that session's timeline, without a claim that the attack worked (D106).
 - **Access logs do not record POST bodies.** A payload in a body, and the name of an uploaded file, are not visible.
 - **A login with valid credentials looks like the owner's.** An administrator installing a new plugin and an attacker doing the same look alike in a log.
 - **One address can be many people** behind a proxy or NAT unless `--trusted-proxy` is given.

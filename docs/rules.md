@@ -196,6 +196,12 @@ These fire only from two pieces of evidence together.
 - **Does not prove:** a stolen login. An administrator on a new network, a new employee or a reseller looks the same. POST bodies are not logged, so "created" may be "changed".
 - **Seen FP:** none measured. Designed after Organization Y's missed incident, so any result there is post-hoc.
 
+### CORR-ATTACK-BEHIND-LOGIN
+- **Matches:** an address whose POSTed login succeeded and that then sent at least 3 flagged requests (an attack pattern or an attack tool's user agent), answered 2xx, to paths in the directory of that login (`src/webforensics/correlate/authattack.py`). An answer counts only if its size differs from the login's own answer and from every answer the address got in that directory before the login. A login is a named login endpoint, or a POST with no query to the front page of an admin area (`/admin/index.php`, `/administrator/index.php`). One finding per address, from its first such login.
+- **Severity / confidence:** high / medium. T1190. Added in D106. The address is an IOC and gets a timeline: the login, the attack requests as one event, and the session's other requests behind that login. No entry point is named and the site is not called compromised.
+- **Does not prove:** that the attack worked. POST bodies and response contents are not in an access log. An authorised penetration test looks the same. The login outcome is itself inferred from status and size (D48).
+- **Seen FP:** its first version accused a scanner on two Organization Y sites that answer 200 with one page to every URL, after a `GET /wp-login.php?action=register` read as a login; the POST and answer-size conditions come from that (D106). None after them on the eight dev scenarios of benchmark v2 or the outside cases. Built after dev scenario s03, so its result there is post-hoc.
+
 ## Correlation patterns without a finding id
 
 Some conclusions come from the engine's steps, not from a rule id. Each is in the decision log:

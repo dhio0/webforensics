@@ -4,6 +4,8 @@ The decisions behind each change are in [docs/decisions.md](docs/decisions.md) (
 
 ## Unreleased
 
+- **Attacks from a logged-in session that write no file** (D106): an address that logs in and then sends attack requests answered 2xx behind that login gets a timeline (the login, the attack run as one event, the session's other requests) and is listed as an IOC. No entry point is claimed, because an access log cannot show that such an attack worked. Benchmark v2 run 4: dev step recall 0.91 → 1.00, held-out unchanged at 2/4, no false accusation; 25 of 25 outside runs unchanged.
+- **Logins posted to an admin area's front page** (`POST /admin/index.php`) are recognised (D106).
 - **Related tools and a roadmap in the README** (D105): what three similar open-source tools work from, as their own READMEs state it, and what is not built yet.
 - **Type checking in CI** (D105): `mypy` runs on the package with no findings; 29 were fixed, none of them a behaviour change. A new test damages real PHP sources and checks that the code analysis never raises.
 - **Access-log parsing about 7% faster** (D105): one unpack per line instead of a lookup per field; no change in results.

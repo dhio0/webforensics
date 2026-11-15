@@ -43,6 +43,11 @@ MESSAGES: dict[str, str] = {
         "Login berhasil tanpa percobaan gagal sebelumnya: {method} {path} → {status}. "
         "Penyerang kemungkinan sudah memegang kredensial yang valid."),
     "timeline.actor_request": "Aktivitas aktor sebelum file ditulis: {method} {path} → {status}.",
+    "timeline.attack_behind_login": (
+        "Serangan dari sesi yang sudah login: {count} request bertanda serangan ke {paths} "
+        "({statuses}), yang terakhir pada {last_at}. Pertama: {method} {path} → {status}."),
+    "timeline.attack_session_request": (
+        "Aktivitas aktor dalam sesi serangan: {method} {path} → {status}."),
     "timeline.file_write_request": "Request yang menulis {file}: {method} {path} → {status}.",
     "timeline.rce_exploit": (
         "Request injeksi kode (RCE) yang dijawab sukses: {method} {path} → {status}. "
@@ -190,6 +195,12 @@ MESSAGES: dict[str, str] = {
     "login.same_response_as_failure": "Respons sama persis (status dan ukuran) dengan login "
                                       "yang gagal.",
     "login.no_failed_attempts": "Tidak ada login gagal dari aktor ini sebelumnya.",
+    "session.attacks_after_login": "Request serangan dikirim setelah aktor yang sama "
+                                   "berhasil login, ke area di balik login itu. "
+                                   "Pemindai otomatis di internet tidak login.",
+    "confidence.attack_outcome_not_visible": "Access log tidak mencatat isi POST maupun "
+                                             "isi respons, jadi berhasil atau tidaknya "
+                                             "serangan ini tidak terlihat.",
     "login.success_unlike_failures": "Respons berbeda dari login yang gagal dan tidak diikuti "
                                      "percobaan ulang.",
     "actor.user_agent_changed": "User agent berubah antara login dan penulisan file (bisa "
@@ -277,6 +288,9 @@ MESSAGES: dict[str, str] = {
     "finding.CORR-RARE-POST-TARGET": "File jarang diakses tapi menerima POST: {posts} POST dari "
                                      "{clients} klien, {hits} akses total.",
     "finding.CORR-SQLI-LOGIN-BYPASS": "Login lewat SQL injection ke {path} tampaknya berhasil.",
+    "finding.CORR-ATTACK-BEHIND-LOGIN": "{count} request bertanda serangan ({rules}) "
+                                        "dikirim ke {paths} setelah login lewat {login}, "
+                                        "semuanya dijawab 2xx.",
     "finding.CORR-PANEL-SITE-NEW-ADDRESS": "Panel hosting dipakai {count} kali untuk membuat "
                                            "atau mengubah situs/domain ({paths}) dari alamat "
                                            "yang pertama kali muncul pada {first_seen}, "
@@ -340,6 +354,11 @@ MESSAGES: dict[str, str] = {
     "summary.cloaking": "{count} skrip tampaknya menampilkan konten lain ke mesin pencari "
                         "(cloaking), cara umum menyembunyikan spam judi online dari pengunjung "
                         "biasa.",
+    "summary.attack_behind_login": "{clients} alamat menyerang dari sesi yang sudah login: "
+                                   "{count} request bertanda serangan ke {paths}. Tidak ada "
+                                   "file penyerang yang ditemukan, dan access log tidak "
+                                   "menunjukkan apakah serangannya berhasil. Bisa juga uji "
+                                   "penetrasi yang sah; pastikan ke pemilik akun.",
     "summary.panel_new_address": "Panel hosting dipakai {count} kali untuk membuat atau "
                                  "mengubah situs/domain ({paths}) dari {clients} alamat yang "
                                  "belum pernah muncul di log sebelumnya. Bisa jadi admin dari "
@@ -400,6 +419,11 @@ MESSAGES: dict[str, str] = {
     "rec.recovery.restore_clean": "Pulihkan webroot dari sumber yang terpercaya (git atau "
                                   "backup sebelum insiden), bukan dengan menghapus file satu "
                                   "per satu saja.",
+    "rec.recovery.attack_session": "Akun yang dipakai login sebelum serangan ke {paths} "
+                                   "harus dianggap bocor: ganti passwordnya dan akhiri "
+                                   "sesinya. Periksa log aplikasi dan database pada "
+                                   "rentang waktu serangan untuk melihat apakah ada data "
+                                   "yang dibaca atau diubah, lalu perbaiki endpoint itu.",
     "rec.recovery.revoke_sessions": "Ganti password admin dan akhiri semua sesi login yang "
                                     "aktif, karena pihak lain kemungkinan sempat masuk lewat "
                                     "{paths}.",
@@ -487,6 +511,7 @@ RULE_NAMES: dict[str, str] = {
     "CORR-LONELY-EXEC-WRITE": "Penulisan kode di luar deploy",
     "CORR-RARE-POST-TARGET": "POST ke file yang jarang diakses",
     "CORR-STATIC-FILE-EXECUTED": "File non-skrip yang dijalankan server",
+    "CORR-ATTACK-BEHIND-LOGIN": "Serangan dari sesi yang sudah login",
     "CORR-SQLI-LOGIN-BYPASS": "Login bypass SQL injection yang tampaknya berhasil",
     "CORR-PANEL-SITE-NEW-ADDRESS": "Situs dibuat lewat panel hosting dari alamat baru",
 }
@@ -663,6 +688,7 @@ LABELS: dict[str, str] = {
 VIEWER: dict[str, str] = {
     "stamp.compromised": "Terkompromi",
     "stamp.clean": "Tidak ada kompromi terdeteksi",
+    "stamp.attacked": "Diserang; hasilnya tidak terlihat",
     "meta.case": "Kasus",
     "meta.generated": "Dibuat",
     "meta.zone": "Zona waktu",
@@ -680,7 +706,12 @@ VIEWER: dict[str, str] = {
                          "titik masuk yang paling mungkin di bawah.",
     "hero.no_root": "Situs ini disusupi, tetapi titik masuknya tidak terlihat di bukti.",
     "hero.clean": "Tidak ditemukan penyusupan dalam bukti ini.",
+    "hero.attacked": "Situs ini diserang dari sesi yang sudah login. Berhasil atau "
+                     "tidaknya tidak terlihat di access log.",
     "chain.title": "Rantai bukti",
+    "chain.lead_attacked": "Dari login sampai request terakhir sesi itu, setiap langkah dengan "
+                           "buktinya. Garis di kiri menunjukkan seberapa kuat bukti tiap "
+                           "langkah. Pilih langkah untuk membuka baris lognya.",
     "chain.lead": "Dari titik masuk sampai file dipakai, setiap langkah dengan buktinya. Garis "
                   "di kiri menunjukkan seberapa kuat bukti tiap langkah. Pilih langkah untuk "
                   "membuka baris log atau hash-nya.",

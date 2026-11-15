@@ -169,6 +169,12 @@ def _crafted(tmp_path):
     # a hosting-panel site created by an address first seen after 8 days of log (D98)
     yield numbered((0, "/"), (8 * 86_400, "/websites/submitWebsiteCreation",
                               {"method": "POST", "ip": "203.0.113.99"})), files(), None
+    # an attack tool run from a logged-in session, with no file written (D106)
+    tool = {"method": "POST", "ua": "sqlmap/1.8 (https://sqlmap.org)"}
+    yield numbered((0, "/"), (60, "/admin/index.php", {"method": "POST", "size": 900}),
+                   (120, "/admin/index.php?action=add-news"),
+                   *[(180 + i, "/admin/index.php?action=save-news", tool) for i in range(4)],
+                   ), files(), None
     # login of unknown method (a retried failure first), corroborated by the error log
     login = numbered(
         (0, "/admin/login.php", {"method": "POST"}),

@@ -225,7 +225,7 @@
 
   function heroText() {
     var root = D.verdict.root;
-    if (!bad) return U["hero.clean"];
+    if (!bad) return D.verdict.attacked ? U["hero.attacked"] : U["hero.clean"];
     if (!root) return U["hero.no_root"];
     return root.vulnKnown ? fmt(U["hero.root"], { vuln: root.vuln }) : U["hero.root_unknown"];
   }
@@ -260,7 +260,8 @@
 
     var hero = el("div", { cls: "hero" + (bad ? " bad" : "") },
       el("h1", { text: heroText() }),
-      el("p", { text: steps.length ? U["chain.lead"] : U["chain.none"] }));
+      el("p", { text: !steps.length ? U["chain.none"]
+        : D.verdict.attacked ? U["chain.lead_attacked"] : U["chain.lead"] }));
 
     var summary = el("div", { cls: "summary" }, el("h2", { text: U["summary.title"] }));
     tab.anchors.forEach(function (a) {
@@ -276,8 +277,9 @@
 
   function facts() {
     var v = D.verdict, dl = el("dl", { cls: "facts" });
-    pairs(dl, U["facts.verdict"], el("span", { cls: bad ? "bad" : null,
-      text: bad ? U["stamp.compromised"] : U["stamp.clean"] }));
+    var attacked = !bad && v.attacked;
+    pairs(dl, U["facts.verdict"], el("span", { cls: bad || attacked ? "bad" : null,
+      text: bad ? U["stamp.compromised"] : attacked ? U["stamp.attacked"] : U["stamp.clean"] }));
     if (v.root) {
       var entry = el("a", { href: "#timeline",
         onclick: function (ev) { ev.preventDefault(); openEvent(v.root.n); } }, no(v.root.n));

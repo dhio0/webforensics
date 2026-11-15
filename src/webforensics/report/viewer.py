@@ -20,6 +20,7 @@ from datetime import datetime
 from importlib import resources
 from typing import Any
 
+from webforensics.correlate.authattack import AUTH_ATTACK_RULE
 from webforensics.models import CitationKind, Report, TimelineEvent
 from webforensics.report import messages_id as m
 from webforensics.report.document import (
@@ -69,6 +70,8 @@ CATEGORY: dict[str, str] = {
     "timeline.login_method_unknown": "login",
     "timeline.login_valid_credentials": "login",
     "timeline.actor_request": "other",
+    "timeline.attack_behind_login": "exploit",
+    "timeline.attack_session_request": "other",
     "timeline.upload_after_login": "exploit",
     "timeline.write_after_login": "exploit",
     "timeline.exploited_endpoint_write": "exploit",
@@ -283,11 +286,26 @@ def _lanes(report: Report) -> list[str]:
     return lanes
 
 
+_SESSION_STORY = frozenset({"timeline.login_valid_credentials",
+                            "timeline.attack_behind_login",
+                            "timeline.attack_session_request"})
+
+
+def _attacked(report: Report) -> bool:
+    """Attacked from a logged-in session, with no attacker file found (D106)."""
+    result = report.result
+    return not (result.affected_files or result.log_only_files) and any(
+        f.rule_id == AUTH_ATTACK_RULE for f in result.findings)
+
+
 def _events(report: Report, texts: Texts, cites: _Citations) -> tuple[list, list]:
     result = report.result
     compromised = bool(result.affected_files or result.log_only_files)
-    story = {e.event_id for e in attack_story(result.timeline, result.iocs.ips)} if compromised \
-        else set()
+    if compromised:
+        story = {e.event_id for e in attack_story(result.timeline, result.iocs.ips)}
+    else:  # an attack from a logged-in session that wrote no file (D106)
+        story = {e.event_id for e in result.timeline
+                 if e.description.key in _SESSION_STORY and _attacked(report)}
     numbers = {e.event_id: i for i, e in enumerate(result.timeline, start=1)}
     runs: list[dict[str, object]] = []
     events: list[dict[str, object]] = []
@@ -369,7 +387,7 @@ def build_view(report: Report, texts: Texts) -> dict[str, Any]:
         "generated": texts.time(report.run.generated_at),
         "tool": clean(report.run.tool_version),
         "offsetMin": int(offset.total_seconds() // 60),
-        "verdict": {"compromised": compromised, "root": root,
+        "verdict": {"compromised": compromised, "attacked": _attacked(report), "root": root,
                     "stats": {"events": len(result.timeline),
                               "files": len(result.affected_files) + len(result.log_only_files),
                               "actors": len(result.iocs.ips), "gaps": len(result.gaps)}},
