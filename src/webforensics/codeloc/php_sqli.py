@@ -305,8 +305,10 @@ class _Analyzer:
                        if c.type in ("string_content", "string_value", "escape_sequence",
                                      "nowdoc_string"))
 
-    def parts(self, node: Node) -> Iterator[tuple[str, Node]]:
+    def parts(self, node: Node | None) -> Iterator[tuple[str, Node]]:
         """Flatten concatenation and interpolation into ("text"|"expr", node) parts."""
+        if node is None:
+            return
         if node.type == "binary_expression" and self.text(
                 node.child_by_field_name("operator")) == ".":
             yield from self.parts(node.child_by_field_name("left"))
@@ -369,7 +371,9 @@ class _Analyzer:
         for child in root.children:
             self.walk(child, scope)
 
-    def walk(self, node: Node, scope: _Scope) -> None:
+    def walk(self, node: Node | None, scope: _Scope) -> None:
+        if node is None:
+            return
         if node.type in _SCOPES:
             self.walk_scope(node.child_by_field_name("body") or node)
             return
@@ -394,8 +398,8 @@ class _Analyzer:
         if kind in _LOOPS:
             self.loop(node, scope)
             return
-        heads: list[Node] = []
-        paths: list[Node] = []
+        heads: list[Node | None] = []
+        paths: list[Node | None] = []
         exhaustive = False
         if kind == "if_statement":
             heads = [node.child_by_field_name("condition")]
@@ -407,7 +411,8 @@ class _Analyzer:
             block = node.child_by_field_name("body")
             paths = [c for c in (block.named_children if block else [])
                      if c.type in ("case_statement", "default_statement")]
-            exhaustive = any(c.type == "default_statement" for c in paths)
+            exhaustive = any(c is not None and c.type == "default_statement"
+                             for c in paths)
         elif kind == "try_statement":
             paths = [node.child_by_field_name("body"),
                      *(c for c in node.children if c.type == "catch_clause")]
@@ -449,7 +454,7 @@ class _Analyzer:
     def assign(self, node: Node, scope: _Scope) -> None:
         left, right = node.child_by_field_name("left"), node.child_by_field_name("right")
         name = self.var_name(left)
-        if name is None:
+        if name is None or right is None:
             return
         value = self.taint(right, scope)
         whole = left is not None and left.type == "variable_name"
@@ -465,7 +470,8 @@ class _Analyzer:
         elif whole:
             scope.defs[name] = [right]
         if value is not None:
-            scope.taint[name] = value if whole else _union(scope.taint.get(name), value)
+            prior = None if whole else scope.taint.get(name)
+            scope.taint[name] = value if prior is None else prior.union(value)
         elif whole:
             scope.taint.pop(name, None)  # overwritten with a clean value
 

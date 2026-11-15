@@ -114,7 +114,8 @@ class IndexerClient:
                 if after is not None:
                     body["search_after"] = after
                 result = self.request("POST", "/_search", body)
-                hits = result.get("hits", {}).get("hits", [])  # type: ignore[union-attr]
+                outer = result.get("hits")
+                hits = outer.get("hits", []) if isinstance(outer, dict) else []
                 if not hits:
                     return
                 yield from hits

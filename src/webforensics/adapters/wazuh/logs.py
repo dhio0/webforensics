@@ -51,11 +51,17 @@ def web_events(header: RecordingHeader, hits: list[RecordedHit], source: SourceF
             continue
         if location in access:
             item = parse_access_line(raw, source.path, hit.line_no, access_format, ADAPTER)
-            (events if isinstance(item, LogEvent) else failures).append(item)
+            if isinstance(item, LogEvent):
+                events.append(item)
+            else:
+                failures.append(item)
         elif location in error:
             parsed = parse_error_line(raw, source.path, hit.line_no, error_format,
                                       error_offset, ADAPTER)
-            (errors if isinstance(parsed, ErrorLogEvent) else error_failures).append(parsed)
+            if isinstance(parsed, ErrorLogEvent):
+                errors.append(parsed)
+            else:
+                error_failures.append(parsed)
     return LogCollection(
         events=tuple(events), failures=tuple(failures), sources=(source,),
         errors=tuple(errors), error_failures=tuple(error_failures),

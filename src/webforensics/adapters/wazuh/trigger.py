@@ -281,10 +281,11 @@ def run(plan: Plan, config: TriggerConfig, steps: Steps = REAL_STEPS,
         _log(config, f"done {plan.agent_name}: {len(events)} event(s) sent, {case_dir}")
         return case_dir
     except Exception as exc:  # report every failure where the alert was
-        error = {"integration": INTEGRATION, INTEGRATION: {
+        detail = {
             "type": "trigger_error", "agent": plan.agent_name, "trigger": plan.reason,
-            "error": f"{type(exc).__name__}: {exc}"[:500], "case_dir": str(case_dir)}}
-        _log(config, f"failed {plan.agent_name}: {error[INTEGRATION]['error']}")
+            "error": f"{type(exc).__name__}: {exc}"[:500], "case_dir": str(case_dir)}
+        error = {"integration": INTEGRATION, INTEGRATION: detail}
+        _log(config, f"failed {plan.agent_name}: {detail['error']}")
         try:
             steps.send([message(error, plan.agent())], socket_path)
         except Exception as send_exc:  # the queue itself is down; the log has it

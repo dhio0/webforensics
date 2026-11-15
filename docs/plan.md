@@ -260,7 +260,7 @@ Rough schedule: W1 = M0–M1, W2 = M2 (incl. lab-lite), W3 = M3–M4, W4 = M5, W
 8. **Developing on Windows:** `os.stat().st_ctime` means *creation* time on Windows, not inode-change time. Core tests must use manifests, never host filesystem timestamps. The lab and collector are Linux-only.
 9. **The report itself is an attack surface:** user agents, paths, and file contents are attacker-controlled. Mandatory HTML escaping, plus never executing or `include`-ing evidence (D15).
 10. **PHP parsing from Python:** there is no mature pure-Python PHP parser. The likely choice is tree-sitter-php. The fallback is a token/regex heuristic with lower confidence. *Resolved in M7:* tree-sitter-php works with prebuilt wheels; no fallback needed (D83).
-11. **The comparison with other tools** (ais, WebLogForensics, LORG, ShadowPulse) is not verified yet. It is a README task before any claim is written, as the brief says.
+11. **The comparison with other tools** (ais, WebLogForensics, LORG, ShadowPulse) is not verified yet. It is a README task before any claim is written, as the brief says. *Done (D105):* three READMEs were read and the README compares only what they state; no project named WebLogForensics was found, so it is not mentioned.
 12. **"CSIRT incident-handling flow" in Indonesian.** I will structure the report around generic NIST/CSIRT phases. If you want to align it with a specific Indonesian guide (e.g., from BSSN), tell me which document. I won't cite one I haven't checked.
 
 ---

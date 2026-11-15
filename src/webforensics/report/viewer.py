@@ -252,7 +252,9 @@ class _Citations:
     """Each distinct citation once, referenced by index from the events."""
 
     def __init__(self, texts: Texts) -> None:
-        self.texts, self.rows, self.index = texts, [], {}
+        self.texts = texts
+        self.rows: list[dict[str, str]] = []
+        self.index: dict[str, int] = {}
 
     def add(self, event: TimelineEvent) -> list[int]:
         out = []
@@ -287,7 +289,8 @@ def _events(report: Report, texts: Texts, cites: _Citations) -> tuple[list, list
     story = {e.event_id for e in attack_story(result.timeline, result.iocs.ips)} if compromised \
         else set()
     numbers = {e.event_id: i for i, e in enumerate(result.timeline, start=1)}
-    runs, events = [], []
+    runs: list[dict[str, object]] = []
+    events: list[dict[str, object]] = []
     for run in timeline_runs(result.timeline):
         run_id = None
         if len(run) > 1:

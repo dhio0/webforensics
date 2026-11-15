@@ -31,8 +31,8 @@ def _parts(node: Node) -> list[str | None]:
     if node.type == "parenthesized_expression":
         inner = [c for c in node.named_children]
         return _parts(inner[0]) if len(inner) == 1 else [_WILD]
-    if node.type == "binary_expression" and node.child_by_field_name("operator") is not None \
-            and node.child_by_field_name("operator").type == ".":
+    operator = node.child_by_field_name("operator")
+    if node.type == "binary_expression" and operator is not None and operator.type == ".":
         left, right = node.child_by_field_name("left"), node.child_by_field_name("right")
         if left is None or right is None:
             return [_WILD]

@@ -69,8 +69,8 @@ def _uploaded_then_posted(index, found: dict, record) -> None:
     for event in index.events:
         if (event.method == "POST" and _is_output(event) and not event.query
                 and has_executable_extension(event.path or "")):
-            key = (site_of(event), index.actor(event), index.url_key(event.path or ""))
-            posts.setdefault(key, []).append(event)
+            group = (site_of(event), index.actor(event), index.url_key(event.path or ""))
+            posts.setdefault(group, []).append(event)
     for (site, actor, key), own in posts.items():
         known = found.get((site, actor, key))
         if len(own) < MIN_POSTS or (known is not None and known.outfile):
@@ -195,8 +195,8 @@ def _varied_posts_in_upload_dir(index, found: dict, record) -> None:
     for event in index.events:
         if (event.method == "POST" and _is_output(event) and not event.query
                 and any(f.rule_id == UPLOAD_DIR_RULE for f in index.of(event))):
-            key = (site_of(event), index.actor(event), index.url_key(event.path or ""))
-            posts.setdefault(key, []).append(event)
+            group = (site_of(event), index.actor(event), index.url_key(event.path or ""))
+            posts.setdefault(group, []).append(event)
     for (_site, _actor, key), own in posts.items():
         if len({e.bytes_sent for e in own}) < 2:
             continue

@@ -7,6 +7,7 @@ inputs are sorted, ties break on log file and line number, and ids are content h
 
 from bisect import bisect_left, bisect_right
 from collections import Counter, defaultdict
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from functools import lru_cache
@@ -1038,7 +1039,7 @@ def _deleted_draft(file: FileEvidence) -> _Draft:
 
 
 def _iocs(chains: list[_Chain], drafts: list[_Draft], actors: set[str],
-          index: _Index, shells: list[LogOnlyFile] = ()) -> Iocs:
+          index: _Index, shells: Sequence[LogOnlyFile] = ()) -> Iocs:
     agents = {
         index.by_id[d.subject].user_agent for d in drafts
         if d.subject in index.by_id and d.actor in actors and index.by_id[d.subject].user_agent

@@ -125,7 +125,10 @@ class ErrorLogFileSource(LogFileSource):
             source = _source_file(path, self._base_dir)
             sources.append(source)
             for item in iter_error_log(path, source.path, self._error_fmt, self._offset, ADAPTER):
-                (errors if isinstance(item, ErrorLogEvent) else failures).append(item)
+                if isinstance(item, ErrorLogEvent):
+                    errors.append(item)
+                else:
+                    failures.append(item)
         return LogCollection(
             errors=tuple(errors), error_failures=tuple(failures), sources=tuple(sources)
         )

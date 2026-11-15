@@ -4,6 +4,9 @@ The decisions behind each change are in [docs/decisions.md](docs/decisions.md) (
 
 ## Unreleased
 
+- **Related tools and a roadmap in the README** (D105): what three similar open-source tools work from, as their own READMEs state it, and what is not built yet.
+- **Type checking in CI** (D105): `mypy` runs on the package with no findings; 29 were fixed, none of them a behaviour change. A new test damages real PHP sources and checks that the code analysis never raises.
+- **Access-log parsing about 7% faster** (D105): one unpack per line instead of a lookup per field; no change in results.
 - **A new look for the viewer and the report** (D103): the verdict in one sentence, then the chain of evidence from the entry point to the attacker's file, each step with its log line or hash and a line whose weight shows how strong its evidence is. One visual system for both pages, with an embedded Indonesian typeface (Plus Jakarta Sans, SIL OFL); still offline and self-contained.
 - **The viewer is the one page to open** (D104): the root cause shows the decoded request with its attack syntax marked and the vulnerable line beside its fix; files, IOCs and evidence gaps link into the timeline; IOCs copy in one click; actions are a checklist; "Laporan lengkap" opens the full report in a new tab for printing. Monospace evidence is shown without font ligatures, so `--` and `->` read as logged.
 

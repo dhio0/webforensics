@@ -90,6 +90,28 @@ Damaged evidence was tested too: 10,000 seeded copies of real logs and manifests
 - **One address can be many people** behind a proxy or NAT unless `--trusted-proxy` is given.
 - **SQL injection only** for the code check, within one file and function.
 
+## Related tools
+
+Other open-source tools work on the same problem from a different side. This is how their own READMEs describe them (read in November 2026); none of them was run or scored here.
+
+| Tool | Works from | What its README does not describe |
+|---|---|---|
+| [Cyber Incident Storyteller](https://github.com/lironabraham/cyber-incident-storyteller) (`ais`) | Linux host logs, nginx access logs and Windows event logs; builds a MITRE-mapped narrative, with no LLM; reports a detection rate on public samples | reading the webroot's files, or linking a file to the request that wrote it |
+| [LORG](https://github.com/jensvoid/lorg) | HTTP access logs; rates attacks as succeeded or failed from response sizes, status codes or replay (its README calls it pre-alpha) | using files on the server; naming the vulnerable code |
+| [ShadowPulse](https://github.com/SiteQ8/ShadowPulse) | the live Linux host: volatile data, persistence, web-shell signatures, logs, a timeline | linking a web shell to the request that wrote it; published accuracy |
+
+What webforensics adds is the join between the two kinds of evidence: it starts from a file, finds the request that wrote it and walks back to the entry point, names the vulnerable line, and publishes its first-run results against answer keys. It does much less elsewhere: no host logs, no Windows event logs, no live collection of volatile data.
+
+## Roadmap
+
+Not built yet:
+
+- **Code check for unrestricted upload**, next to the SQL-injection one.
+- **Prevention rules from a finding**: a Sigma or ModSecurity rule for the entry point that was used.
+- **"Is it clean now?"**: a second run against a new snapshot that says which accused files are gone and what is new.
+- **Splunk and Elastic adapters**; the engine only talks to the evidence interfaces, so each is one adapter.
+- **Optional wording help from a local LLM**, off by default, for the report's prose only and never for the analysis.
+
 ## Documentation
 
 | | |
@@ -111,6 +133,7 @@ git clone https://github.com/dhio0/webforensics.git && cd webforensics
 python -m venv .venv && .venv/bin/pip install -e ".[dev]"   # Windows: .venv\Scripts\pip
 pytest -m "not lab"     # the lab tests need the Docker lab
 ruff check .
+mypy                    # type check of src/webforensics
 ```
 
 ## License

@@ -523,8 +523,11 @@ def shown_gaps(gaps: tuple[EvidenceGap, ...]) -> list[str]:
         return g.detail is not None and g.detail.key == "gap.log_silence" and not g.affects
 
     keep = [g.gap_id for g in gaps if not silence(g)]
+    def seconds(g: EvidenceGap) -> float:
+        return (g.end - g.start).total_seconds() if g.start and g.end else 0.0
+
     quiet = sorted((g for g in gaps if silence(g) and g.start and g.end),
-                   key=lambda g: (-(g.end - g.start).total_seconds(), g.gap_id))
+                   key=lambda g: (-seconds(g), g.gap_id))
     return keep + [g.gap_id for g in quiet[:MAX_SILENCE_ROWS]]
 
 

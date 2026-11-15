@@ -97,13 +97,12 @@ def unescape_log_field(value: str) -> str:
     return out.decode("utf-8", "backslashreplace")
 
 
-def _dash_to_none(value: str | None) -> str | None:
-    return None if value in (None, "-") else value
-
-
-def _shared(value: str | None) -> str | None:
-    """Intern values that repeat across lines (IPs, agents, paths) to save memory."""
-    return intern(value) if value is not None else None
+def _quoted_field(value: str) -> str | None:
+    """A quoted field unescaped, with "-" as None. Interned: IPs, agents and referers repeat
+    across lines, so sharing one string per value saves memory."""
+    if "\\" in value:
+        value = unescape_log_field(value)
+    return None if value == "-" else intern(value)
 
 
 def parse_access_line(
@@ -119,21 +118,25 @@ def parse_access_line(
     match = _COMBINED_RE.match(raw)
     if match is None:
         return ParseFailure(source=source, line_no=line_no, reason="format_mismatch", excerpt=raw)
+    # One unpack instead of a lookup per field: this function runs once per log line.
+    (client_ip, remote_user, time_text, request_raw, status, size, referer, user_agent,
+     xff) = match.groups()
     try:
-        ts = parse_clf_time(match["time"])
+        ts = parse_clf_time(time_text)
     except ValueError:
         return ParseFailure(source=source, line_no=line_no, reason="bad_timestamp", excerpt=raw)
 
-    request_raw = unescape_log_field(match["request"])
-    method = target = protocol = None
+    if "\\" in request_raw:
+        request_raw = unescape_log_field(request_raw)
+    method = path = protocol = None
+    query = ""
     if request := _REQUEST_RE.match(request_raw):
-        method, target, protocol = request["method"].upper(), request["target"], request["protocol"]
-    path, _, query = target.partition("?") if target else (None, "", "")
-    method, protocol, path = _shared(method), _shared(protocol), _shared(path)
-
-    referer = match["referer"]
-    user_agent = match["user_agent"]
-    xff = match["xff"]
+        method, target, protocol = request.groups()
+        method = intern(method.upper())
+        path, _, query = target.partition("?")
+        path = intern(path)
+        if protocol is not None:
+            protocol = intern(protocol)
     return LogEvent(
         evidence_id=stable_id(adapter, source, str(line_no)),
         adapter=adapter,
@@ -145,17 +148,17 @@ def parse_access_line(
         raw_offset=raw_offset,
         ts=ts,
         ts_semantics=_TS_SEMANTICS[fmt],
-        client_ip=intern(match["client_ip"]),
-        remote_user=_shared(_dash_to_none(match["remote_user"])),
+        client_ip=intern(client_ip),
+        remote_user=None if remote_user == "-" else intern(remote_user),
         method=method,
         path=path,
         query=query or None,
         protocol=protocol,
-        status=int(match["status"]),
-        bytes_sent=0 if match["bytes"] == "-" else int(match["bytes"]),
-        referer=_shared(_dash_to_none(unescape_log_field(referer))),
-        user_agent=_shared(_dash_to_none(unescape_log_field(user_agent))),
-        xff=_shared(_dash_to_none(unescape_log_field(xff))) if xff is not None else None,
+        status=int(status),
+        bytes_sent=0 if size == "-" else int(size),
+        referer=_quoted_field(referer),
+        user_agent=_quoted_field(user_agent),
+        xff=_quoted_field(xff) if xff is not None else None,
     )
 
 

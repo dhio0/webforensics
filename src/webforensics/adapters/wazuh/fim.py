@@ -207,7 +207,7 @@ def fim_files(header: RecordingHeader, hits: list[RecordedHit], source: SourceFi
         if evidence is not None:
             files.append(evidence)
 
-    gaps = ()
+    gaps: tuple[EvidenceGap, ...] = ()
     if files and not any(f.content_ref for f in files):
         gaps = (EvidenceGap(gap_id=stable_id(ADAPTER, "gap", GapKind.NO_FILE_CONTENT.value),
                             kind=GapKind.NO_FILE_CONTENT, source=source.path,
