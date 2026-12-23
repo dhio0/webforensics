@@ -31,6 +31,8 @@ services:
       - webroot:/var/www/html
       - ./logs:/var/log/nginx:ro
       - ../scripts/collect.sh:/opt/collect.sh:ro
+      # The README's server steps run here as on a real server: scripts/collect.sh from /opt/webforensics.
+      - ../scripts:/opt/webforensics/scripts:ro
     command: ["sh", "-c", "cp -R /opt/app-source/. /var/www/html/ && chown -R www-data:www-data /var/www/html/uploads /var/www/html/cache && exec php-fpm"]
     depends_on:
       mysql:

@@ -12,6 +12,9 @@ htmlcov/
 # Local evidence and analysis output; never commit real incident data.
 cases/
 out/
+# Quick-start output (README steps 2 and 3).
+/try/
+/case01/
 
 # Runtime lab logs; the curated copy lives in benchmark/scenarios/*/evidence/.
 lab/logs/*.log

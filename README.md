@@ -19,31 +19,67 @@ Reconstructs how a website was compromised. Given the web server's access logs a
 
 ## Quick start
 
-Install (Python 3.11 or newer):
+**1. Install** (Python 3.11 or newer). Skip this step if `webforensics --version` already prints a version.
 
 ```bash
 pipx install git+https://github.com/dhio0/webforensics.git
 # a fixed release:  pipx install git+https://github.com/dhio0/webforensics.git@v0.1.0
-# or, without pipx:  pip install git+https://github.com/dhio0/webforensics.git
+# no pipx yet:      pip install pipx && pipx ensurepath   (then open a new terminal)
+# or, without pipx: pip install git+https://github.com/dhio0/webforensics.git
 ```
 
-Then:
+**2. Try it on a recorded case** (optional; no server needed). The recorded evidence lives in the repository, so clone it; skip the clone if you already have it and just `cd` into it.
 
 ```bash
-# On the compromised server (read-only; bash and GNU coreutils):
-scripts/collect.sh -w /var/www/html -o /tmp/case01 -l /var/log/nginx
-
-# On the analyst machine:
-webforensics inspect --manifest case01/manifest.tsv --log case01/logs   # what was parsed
-webforensics analyze --manifest case01/manifest.tsv --log case01/logs --out case01/report
-webforensics view case01/report/report.json                            # viewer.html
+git clone https://github.com/dhio0/webforensics.git
+cd webforensics
+webforensics analyze --log benchmark/scenarios/f/evidence/access.log --manifest benchmark/scenarios/f/evidence/manifest.tsv --out try
+webforensics view try/report.json
 ```
 
+`analyze` should end with `Root cause (medium): sql_injection_auth_bypass via GET /admin/login.php`. Open `try/viewer.html` in a browser (`start try\viewer.html` on Windows, `open` on macOS, `xdg-open` on Linux). Other recorded cases are in `benchmark/scenarios/` (`a`, `b`, `d`, `e`, `f`); change the letter in both paths.
+
+**3. Investigate a compromised server.**
+
+On the server, collect the evidence. The collector only reads the webroot and the logs; it needs bash and GNU coreutils, so copy [scripts/collect.sh](scripts/collect.sh) there first:
+
+```bash
+bash scripts/collect.sh -w /var/www/html -o /tmp/case01 -l /var/log/nginx
+```
+
+Copy `/tmp/case01` to the analyst machine (for example with `scp`), then, in the folder that holds `case01`:
+
+```bash
+mkdir case01/webroot
+tar -xf case01/webroot.tar -C case01/webroot     # file content, for the code checks; never run or serve it
+webforensics inspect --manifest case01/manifest.tsv --log case01/logs   # what was parsed
+webforensics analyze --manifest case01/manifest.tsv --log case01/logs --error-log case01/logs --webroot case01/webroot --out case01/report
+webforensics view case01/report/report.json
+```
+
+Open `case01/report/viewer.html`. A folder given to `--log` is read for `*access*` files and to `--error-log` for `*error*` files.
+
+**No compromised server to practise on? Use the lab as one.** The lab is an intentionally vulnerable PHP site in Docker, reachable only from `127.0.0.1` ([lab/README.md](lab/README.md)). From the cloned folder, start it and attack it:
+
+```bash
+python lab/attacks/scenario_f.py     # a fresh lab, then seven requests: SQL injection at the login, an upload (1-2 minutes)
+```
+
+Then do step 3 as written. Only two things differ: you reach the server with `docker compose` instead of `ssh`, and copy the case out with `docker compose cp` instead of `scp`.
+
+```bash
+docker compose -f lab/docker-compose.yml exec -w /opt/webforensics php bash   # "ssh" into the lab server
+# run step 3's server command here, then: exit
+docker compose -f lab/docker-compose.yml cp php:/tmp/case01 case01            # "scp" the case to this machine
+# run step 3's analyst-machine commands
+docker compose -f lab/docker-compose.yml down -v                              # stop the lab when done
+```
+
+`analyze` should name the same root cause as step 2, at today's time, and the viewer shows the vulnerable line `admin/login.php:13` next to its prepared-statement fix.
+
 - `analyze` writes `report.md`, `report.html` and `report.json`; `view` writes `viewer.html`, which opens offline in any browser.
-- Useful options: `--baseline` (a known-good manifest), `--webroot` (file content for the code checks), `--error-log`, `--trusted-proxy`, `--log-format apache_combined`.
+- More options: `--baseline` (a known-good manifest), `--trusted-proxy`, `--log-format apache_combined`, `--error-log-utc-offset`; `webforensics analyze --help` lists them all.
 - The collector is [scripts/collect.sh](scripts/collect.sh); the evidence formats are in [docs/evidence-format.md](docs/evidence-format.md).
-- To try it without a server, analyze a lab case from a clone of this repository:
-  `webforensics analyze --log benchmark/scenarios/f/evidence/access.log --manifest benchmark/scenarios/f/evidence/manifest.tsv --out try`
 
 ## The viewer
 
